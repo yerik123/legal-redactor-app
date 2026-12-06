@@ -106,19 +106,27 @@ $WorkPyI = Join-Path $CacheDir "pyi-build"
 & $HostPy -m PyInstaller `
     --noconsole `
     --onefile `
-    --name "法律文书脱敏" `
+    --name "LegalRedactor" `
     --distpath $AppDir `
     --workpath $WorkPyI `
     --specpath $CacheDir `
     --hidden-import webview `
     $LauncherPy
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed" }
+Move-Item -Force (Join-Path $AppDir "LegalRedactor.exe") (Join-Path $AppDir "法律文书脱敏.exe")
 
 Write-Host "== 7) 打包分发 ZIP ==" -ForegroundColor Cyan
 $ZipName = if ($Full) { "法律文书脱敏-Windows-x64-全量离线版.zip" } else { "法律文书脱敏-Windows-x64.zip" }
 $ZipPath = Join-Path $OutRoot $ZipName
 if (Test-Path $ZipPath) { Remove-Item -Force $ZipPath }
-Compress-Archive -Path $AppDir -DestinationPath $ZipPath -CompressionLevel Optimal
+if (Get-Command 7z -ErrorAction SilentlyContinue) {
+    Push-Location $OutRoot
+    & 7z a -tzip $ZipName "法律文书脱敏" | Out-Null
+    Pop-Location
+    if ($LASTEXITCODE -ne 0) { throw "7z archive failed" }
+} else {
+    Compress-Archive -Path $AppDir -DestinationPath $ZipPath -CompressionLevel Optimal
+}
 
 Write-Host "`n完成！Windows 产物位于：" -ForegroundColor Green
 Write-Host "  目录: $AppDir"
