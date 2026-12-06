@@ -9,6 +9,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$ProgressPreference = "SilentlyContinue"
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $OutRoot = Join-Path $Root "dist-win"
 $AppDir = Join-Path $OutRoot "法律文书脱敏"
@@ -61,12 +62,12 @@ $ReqPackages = @(
     "rapidocr-onnxruntime>=1.3",
     "onnxruntime>=1.17",
     "opencv-python-headless>=4.9",
-    "pillow>=10.0",
-    "pywebview>=5.0",
-    "pyinstaller>=6.6"
+    "pillow>=10.0"
 )
 & $PyExe -m pip install @ReqPackages --no-warn-script-location
+if ($LASTEXITCODE -ne 0) { throw "pip install dependencies failed" }
 & $PyExe -m pip install --no-deps (Join-Path $Root "legal-redactor") --no-warn-script-location
+if ($LASTEXITCODE -ne 0) { throw "pip install legal-redactor failed" }
 
 Write-Host "== 4) 下载并内置 Ollama Windows 运行时 ==" -ForegroundColor Cyan
 $OllamaZip = Join-Path $CacheDir "ollama-windows-amd64.zip"
@@ -95,9 +96,14 @@ if ($Full) {
 }
 
 Write-Host "== 6) 编译无黑框桌面启动器 法律文书脱敏.exe ==" -ForegroundColor Cyan
+$HostPy = (Get-Command python -ErrorAction SilentlyContinue).Source
+if (-not $HostPy) { $HostPy = $PyExe }
+& $HostPy -m pip install --quiet pywebview pyinstaller
+if ($LASTEXITCODE -ne 0) { throw "pip install pyinstaller/pywebview on host python failed" }
+
 $LauncherPy = Join-Path $Root "windows\launcher_win.py"
 $WorkPyI = Join-Path $CacheDir "pyi-build"
-& $PyExe -m PyInstaller `
+& $HostPy -m PyInstaller `
     --noconsole `
     --onefile `
     --name "法律文书脱敏" `
@@ -106,6 +112,7 @@ $WorkPyI = Join-Path $CacheDir "pyi-build"
     --specpath $CacheDir `
     --hidden-import webview `
     $LauncherPy
+if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed" }
 
 Write-Host "== 7) 打包分发 ZIP ==" -ForegroundColor Cyan
 $ZipName = if ($Full) { "法律文书脱敏-Windows-x64-全量离线版.zip" } else { "法律文书脱敏-Windows-x64.zip" }
