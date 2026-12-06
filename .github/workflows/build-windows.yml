@@ -1,0 +1,28 @@
+name: Build Windows Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      full_bundle:
+        description: "是否仅构建轻量包（推荐 false，首次启动自动下载模型）"
+        required: false
+        default: "false"
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Windows Portable Bundle
+        shell: pwsh
+        run: |
+          ./windows/build_windows.ps1
+
+      - name: Upload Windows ZIP Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: legal-redactor-windows-x64
+          path: dist-win/*.zip
+          retention-days: 14

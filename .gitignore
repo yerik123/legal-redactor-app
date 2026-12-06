@@ -1,0 +1,24 @@
+# Build outputs & caches (exceed GitHub 100MB limit)
+dist/
+dist-win/
+build/
+work/
+.win-build-cache/
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+
+# Models & local runtime data
+models/
+ollama/
+resources/models/
+resources/ollama/
+*.gguf
+*.bin
+*.onnx
+*.log
+*.tmp*
+*.bak*

@@ -1,0 +1,2455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中国法律文书本地脱敏助手 · By lawyer朱思浩</title>
+<!-- 纯客户端执行核心库：通过 CDN 自动加载并由浏览器永久缓存，100% 运行于本地内存，文档数据绝不离开本机 -->
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root {
+  --primary: #1e40af;
+  --primary-hover: #1e3a8a;
+  --primary-gradient: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+  --primary-light: #eff6ff;
+  --accent: #2563eb;
+  --accent-glow: rgba(37, 99, 235, 0.15);
+  --success: #16a34a;
+  --success-bg: #f0fdf4;
+  --warning: #d97706;
+  --warning-bg: #fffbeb;
+  --danger: #dc2626;
+  --danger-bg: #fef2f2;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --bg-main: #f8fafc;
+  --card-bg: #ffffff;
+  --border: #e2e8f0;
+  --border-focus: #3b82f6;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.06), 0 2px 4px -2px rgb(0 0 0 / 0.04);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.03);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary: #3b82f6;
+    --primary-hover: #60a5fa;
+    --primary-gradient: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%);
+    --primary-light: #1e293b;
+    --accent: #60a5fa;
+    --accent-glow: rgba(96, 165, 250, 0.2);
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --bg-main: #0b0f19;
+    --card-bg: #111827;
+    --border: #1f2937;
+    --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.3);
+    --shadow-lg: 0 10px 20px -3px rgb(0 0 0 / 0.5);
+  }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  line-height: 1.55;
+  padding: 24px 16px 48px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.container {
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+/* Header */
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.logo-badge {
+  background: var(--primary-gradient);
+  color: #fff;
+  font-weight: 800;
+  font-size: 13px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  letter-spacing: 0.8px;
+  box-shadow: 0 2px 8px var(--accent-glow);
+}
+
+.title h1 {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.author-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #2563eb;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  letter-spacing: 0.2px;
+}
+
+.title p {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+.header-badges {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.security-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--success-bg);
+  color: var(--success);
+  border: 1px solid #bbf7d0;
+  padding: 7px 14px;
+  border-radius: 9999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+.model-config-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--card-bg);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  padding: 7px 14px;
+  border-radius: 9999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: var(--shadow-sm);
+}
+.model-config-badge:hover {
+  background: var(--primary-light);
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 22px;
+  background: var(--card-bg);
+  padding: 6px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.tab-btn {
+  flex: 1;
+  background: none;
+  border: none;
+  padding: 10px 14px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: all 0.2s;
+  text-align: center;
+}
+
+.tab-btn:hover {
+  color: var(--text-main);
+  background: var(--bg-main);
+}
+
+.tab-btn.active {
+  color: #fff;
+  background: var(--primary-gradient);
+  box-shadow: 0 2px 6px var(--accent-glow);
+}
+
+/* Card */
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 26px;
+  box-shadow: var(--shadow);
+  margin-bottom: 24px;
+}
+
+/* Dropzone */
+.dropzone {
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, #f0f7ff 0%, #ffffff 100%);
+  padding: 42px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dropzone:hover, .dropzone.dragover {
+  border-color: var(--primary);
+  background: #e0f2fe;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -4px var(--accent-glow);
+}
+
+.dropzone-icon {
+  font-size: 44px;
+  margin-bottom: 12px;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.06));
+}
+
+.dropzone-title {
+  font-size: 16.5px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: var(--text-main);
+}
+
+.dropzone-sub {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.file-info-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px 18px;
+  margin-top: 18px;
+}
+
+.file-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge-pdf { background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; }
+.badge-docx { background: #dbeafe; color: #2563eb; border: 1px solid #bfdbfe; }
+.badge-txt { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+.badge-success { background: var(--success-bg); color: var(--success); border: 1px solid #bbf7d0; }
+.badge-warning { background: var(--warning-bg); color: var(--warning); border: 1px solid #fde68a; }
+.badge-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.form-group {
+  margin-top: 16px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--text-main);
+}
+
+.form-control, select, textarea {
+  width: 100%;
+  padding: 10px 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--card-bg);
+  color: var(--text-main);
+  font-size: 14px;
+  outline: none;
+  transition: all 0.2s;
+}
+
+.form-control:focus, select:focus, textarea:focus {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.checkbox-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.collapsible-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+  padding: 12px 0 6px;
+  margin-top: 16px;
+  border-top: 1px dashed var(--border);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 22px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background: var(--primary-gradient);
+  color: #fff;
+  box-shadow: 0 2px 6px var(--accent-glow);
+}
+.btn-primary:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 4px 12px var(--accent-glow);
+}
+
+.btn-secondary {
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  color: var(--text-main);
+}
+.btn-secondary:hover {
+  background: var(--border);
+}
+
+@media (max-width: 380px) {
+  #btnDownloadAudit { padding-inline: 12px; }
+}
+
+.btn-block {
+  width: 100%;
+  margin-top: 24px;
+  padding: 14px;
+  font-size: 16px;
+  border-radius: var(--radius);
+}
+
+.alert {
+  padding: 14px 18px;
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  margin-top: 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  line-height: 1.5;
+}
+.alert-warning { background: var(--warning-bg); color: #92400e; border: 1px solid #fde68a; }
+.alert-danger { background: var(--danger-bg); color: #991b1b; border: 1px solid #fecaca; }
+.alert-success { background: var(--success-bg); color: #166534; border: 1px solid #bbf7d0; }
+
+.table-wrap {
+  overflow-x: auto;
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+
+th, td {
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+th {
+  background: var(--bg-main);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.diff-box {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.diff-pane {
+  display: flex;
+  flex-direction: column;
+}
+
+.diff-pane h4 {
+  font-size: 13.5px;
+  margin-bottom: 8px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.diff-pane textarea {
+  height: 400px;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* AI 指令对话框组件 */
+.ai-dialog-card {
+  margin-top: 22px;
+  background: linear-gradient(180deg, #f0f7ff 0%, #ffffff 100%);
+  border: 1px solid #bfdbfe;
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.04);
+}
+
+.ai-dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.ai-dialog-header h3 {
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.chat-history {
+  background: var(--card-bg);
+  border: 1px solid #dbeafe;
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  max-height: 240px;
+  overflow-y: auto;
+  font-size: 13.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chat-msg {
+  display: flex;
+  gap: 8px;
+  max-width: 90%;
+}
+.chat-msg.user {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+}
+.chat-msg.assistant {
+  align-self: flex-start;
+}
+.chat-bubble {
+  padding: 9px 14px;
+  border-radius: var(--radius-sm);
+  line-height: 1.5;
+  box-shadow: var(--shadow-sm);
+}
+.chat-msg.user .chat-bubble {
+  background: var(--primary-gradient);
+  color: #fff;
+}
+.chat-msg.assistant .chat-bubble {
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  color: var(--text-main);
+}
+
+.chat-input-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.chat-input-row input {
+  flex: 1;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  outline: none;
+  background: #fff;
+  transition: all 0.2s;
+}
+.chat-input-row input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.chip {
+  background: #fff;
+  border: 1px solid #bfdbfe;
+  color: var(--accent);
+  padding: 5px 12px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.chip:hover {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px var(--accent-glow);
+}
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+.modal-content {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  padding: 26px;
+  max-width: 520px;
+  width: 90%;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border);
+}
+
+/* Footer */
+footer {
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.footer-author {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.footer-author a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.footer-author a:hover {
+  text-decoration: underline;
+}
+
+.spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-radius: 50%;
+  border-top-color: #fff;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="brand">
+      <div class="logo-badge">LEGAL-REDACTOR</div>
+      <div class="title">
+        <h1>
+          中国法律文书本地脱敏助手
+          <span class="author-pill">Designed by lawyer朱思浩</span>
+        </h1>
+        <p>纯 HTML 单页版 · 浏览器内存直跑 · 零后端 · 零网络上传</p>
+      </div>
+    </div>
+    <div class="header-badges">
+      <div id="modelConfigBtn" class="model-config-badge" onclick="openModelModal()">
+        ⚙️ 模型: <span id="modelBadgeLabel">本地 Ollama (qwen2.5)</span>
+      </div>
+      <div class="security-badge">
+        🔒 100% 客户端本地运行
+      </div>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('file-tab')">📄 文档脱敏 (PDF & Word)</button>
+    <button class="tab-btn" onclick="switchTab('text-tab')">📝 纯文本即时洗稿</button>
+    <button class="tab-btn" onclick="switchTab('restore-tab')">🔄 AI 回复当事人还原</button>
+    <button class="tab-btn" onclick="switchTab('about-tab')">📖 模式与规则说明</button>
+  </div>
+
+  <!-- TAB 1: FILE REDACT -->
+  <div id="file-tab" class="tab-content">
+    <div class="card">
+      <div class="dropzone" id="fileDropzone" onclick="document.getElementById('fileInput').click()">
+        <div class="dropzone-icon">📑</div>
+        <div class="dropzone-title">拖拽 PDF 或 Word 文档到此处，或点击浏览选择</div>
+        <div class="dropzone-sub">支持 .pdf（矢量文字层）、.docx、.txt、.md 格式，直接在浏览器中脱敏并导出</div>
+      </div>
+      <input type="file" id="fileInput" class="hidden" accept=".pdf,.docx,.txt,.md" onchange="handleFileSelect(this.files[0])">
+
+      <div id="fileInfoBar" class="file-info-bar hidden">
+        <div class="file-meta">
+          <span id="fileBadge" class="badge badge-pdf">PDF</span>
+          <strong id="fileName">文档.pdf</strong>
+          <span id="fileSize" style="color:var(--text-muted);">(0 KB)</span>
+          <span id="fileTextLayerBadge" class="badge badge-success hidden">✅ 矢量文字层已解析</span>
+          <span id="fileScanBadge" class="badge badge-warning hidden">⚠️ 含无文字层的扫描页</span>
+        </div>
+        <button class="btn btn-secondary" style="padding:4px 10px;font-size:12px;" onclick="resetFile()">重新选择</button>
+      </div>
+
+      <div id="scannedAlert" class="alert alert-warning hidden">
+        <div>
+          <strong>⚠️ 扫描页未脱敏：</strong><span id="scannedPageNotice"></span>
+          浏览器不支持图片 OCR，未生成脱敏文件。请换用带文字层的原始电子版，或使用本地 OCR 后再脱敏。
+        </div>
+      </div>
+
+      <!-- AI 自然语言指令对话框 -->
+      <div class="ai-dialog-card">
+        <div class="ai-dialog-header">
+          <h3>💬 AI 指令对话助手 (用自然语言提具体要求)</h3>
+          <span style="font-size:12px;color:var(--text-muted);" id="chatModelStatusText">由本地 Ollama 驱动</span>
+        </div>
+        <div id="chatHistory" class="chat-history">
+          <div class="chat-msg assistant">
+            <div class="chat-bubble">
+              👋 你好！你可以随时用自然语言告诉我你的具体脱敏要求，例如：<br>
+              • <em>“把案外人李某某也脱敏掉，化名为某证人”</em><br>
+              • <em>“保留合同里的借款金额 50 万元及年利率 12%，不要脱敏”</em><br>
+              • <em>“涉案作品《流浪地球》替身为《涉案作品》”</em><br>
+              我会自动分析并更新下方的替换表和保留名单。
+            </div>
+          </div>
+        </div>
+        <div class="chat-input-row">
+          <input type="text" id="chatInput" placeholder="在此输入你的个性化脱敏指令... (按 Enter 发送)" onkeydown="if(event.key==='Enter') sendChatInstruction()">
+          <button id="chatSendBtn" class="btn btn-primary" onclick="sendChatInstruction()">发送指令</button>
+        </div>
+        <div class="chips-row">
+          <span class="chip" onclick="applyQuickPrompt('保留文书中的所有借款金额与利息比例，不要脱敏')">💰 保留借款金额与利息</span>
+          <span class="chip" onclick="applyQuickPrompt('将审判长、审判员、法官助理、书记员姓名全部脱敏')">⚖️ 隐去审判人员姓名</span>
+          <span class="chip" onclick="applyQuickPrompt('将涉案作品名称全部化名为《涉案作品》')">🎬 涉案作品名替身化</span>
+          <span class="chip" onclick="applyQuickPrompt('通读文书正文，找出所有隐藏在事实陈述中的自然人姓名与特定单位，加入脱敏')">🔍 深度扫描隐藏人名与商号</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>脱敏去向与模式 (Mode)</label>
+          <select id="fileModeSelect" onchange="handleModeChange()">
+            <option value="ai" selected>🤖 ai 模式：给在线大模型 (全面去标识，当事人/案号全面替身化为某甲/某单位A)</option>
+            <option value="production">⚖️ production 模式：交法院 / 对方 (保留当事人和案号，去证件/手机/邮箱/账号)</option>
+            <option value="publish">📢 publish 模式：对外案例发布 / 宣传 (全体张某，住址到县区，金额模糊)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>保留选项微调</label>
+          <div class="checkbox-group" style="padding-top:6px;">
+            <label class="checkbox-label">
+              <input type="checkbox" id="fileAutoConfident" checked>
+              自动识别高置信人名/单位
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="fileKeepUscc">
+              保留统一社会信用代码 (立案常用)
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="fileRedactCourtStaff" checked>
+              隐去审判人员姓名
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="collapsible-header" onclick="toggleAdvanced('fileAdvanced')">
+        <span>⚙️ 自定义实体补录与白名单 (由 AI 指令自动维护，点击可手动查阅)</span>
+        <span id="fileAdvancedArrow">▼</span>
+      </div>
+
+      <div id="fileAdvanced" class="hidden" style="margin-top:12px;">
+        <div class="grid-2">
+          <div class="form-group">
+            <label>自定义实体补录 (JSON 格式)</label>
+            <textarea id="fileEntitiesJson" rows="4" placeholder='[{"original": "张三", "replacement": "某甲", "category": "person"}]'></textarea>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">你在上方对话框发指令后，AI 会自动帮你把实体填入此处。</div>
+          </div>
+          <div class="form-group">
+            <label>原样保留白名单 (每行一个词)</label>
+            <textarea id="fileAllowlist" rows="4" placeholder="浙江省高级人民法院&#10;最高人民法院&#10;著作权法"></textarea>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">白名单中的词项在任何模式下均原样保留不被脱敏。</div>
+          </div>
+        </div>
+      </div>
+
+      <button id="fileStartBtn" class="btn btn-primary btn-block" onclick="startFileRedact()" disabled>
+        <span>立即开始脱敏处理</span>
+      </button>
+
+      <!-- RESULTS PANEL -->
+      <div id="fileResultPanel" class="hidden" style="margin-top:24px;border-top:1px solid var(--border);padding-top:20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span id="resultStatusBadge" class="badge badge-success">PASS</span>
+            <strong id="resultSummaryText" style="font-size:16px;">脱敏完成</strong>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a id="btnDownloadFile" class="btn btn-primary" href="#" download>📥 下载脱敏后文档</a>
+            <button id="btnDownloadMdText" class="btn btn-secondary hidden" onclick="downloadCurrentRedactedMd()">📝 下载脱敏纯文本 (.md · 推荐喂给 AI)</button>
+            <button id="btnDownloadAudit" class="btn btn-secondary" aria-describedby="auditDownloadHint" onclick="downloadCurrentAudit()">📄 下载审计（含未脱敏原文）</button>
+            <button id="btnDownloadLedger" class="btn btn-secondary" onclick="downloadCurrentLedger()">🔐 导出还原账本 (.json)</button>
+          </div>
+        </div>
+        <p id="auditDownloadHint" class="alert alert-warning" style="margin-top:0;margin-bottom:14px;">
+          <span>审计报告（.md）含<strong>未脱敏原文</strong>，请勿随脱敏文档一同外发。</span>
+        </p>
+        <div id="pdfRasterNotice" class="alert alert-success hidden" style="margin-top:0;margin-bottom:14px;">
+          <div>🔒 <strong>PDF 物理级栅格脱敏已完成：</strong>导出的 PDF 已通过 Canvas 像素重绘重建，原文件底层文字流、隐藏图层与元数据已 100% 物理清除（不可复制原字）。若需发给在线大模型分析，建议同时点击上方「下载脱敏纯文本 (.md)」，省 Token 且识别更准。</div>
+        </div>
+
+        <div id="replacementsSection" style="margin-top:16px;">
+          <h4 style="font-size:14px;margin-bottom:8px;">🎯 实体替换明细 (<span id="replacementsCount">0</span> 处)</h4>
+          <div class="table-wrap">
+            <table id="replacementsTable">
+              <thead>
+                <tr>
+                  <th>原文</th>
+                  <th>替身 / 占位符</th>
+                  <th>类别</th>
+                  <th>来源/模式</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: TEXT REDACT -->
+  <div id="text-tab" class="tab-content hidden">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <label style="font-weight:600;font-size:14px;">脱敏模式：</label>
+          <select id="textModeSelect" style="width:auto;">
+            <option value="ai" selected>🤖 ai 模式 (全面替身化，适合发给大模型)</option>
+            <option value="production">⚖️ production 模式 (保留当事人/案号)</option>
+            <option value="publish">📢 publish 模式 (公开改写/张某)</option>
+          </select>
+          <label class="checkbox-label">
+            <input type="checkbox" id="textAutoConfident" checked> 自动识别高置信人名/单位
+          </label>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-primary" onclick="startTextRedact()">⚡ 立即脱敏文本</button>
+          <button class="btn btn-secondary" onclick="copyRedactedText()">📋 复制脱敏结果</button>
+          <button class="btn btn-secondary" onclick="exportTextLedger()">🔐 导出账本</button>
+        </div>
+      </div>
+
+      <div class="diff-box">
+        <div class="diff-pane">
+          <h4>原始法律文书文本 (粘贴在此)</h4>
+          <textarea id="textSourceInput" placeholder="在此粘贴起诉状、答辩状、合同协议或判决书片段...
+例如：
+原告李四，男，1985年3月12日出生，汉族，住杭州市西湖区文三路100号，身份证号330106198503121234，电话13900001111。
+被告杭州某某网络科技有限公司，统一社会信用代码91330100MA2BXXXXXX，住所地杭州市余杭区文一西路999号。"></textarea>
+        </div>
+        <div class="diff-pane">
+          <h4>脱敏后替身文本 (可直接发给 AI)</h4>
+          <textarea id="textOutput" readonly placeholder="点击上方「立即脱敏文本」后在此输出结果..."></textarea>
+        </div>
+      </div>
+
+      <div id="textResultBar" class="hidden" style="margin-top:16px;background:var(--bg-main);padding:10px 16px;border-radius:8px;">
+        <span id="textHitsCount" style="font-size:13px;color:var(--text-muted);">替换 0 处敏感信息</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: RESTORE -->
+  <div id="restore-tab" class="tab-content hidden">
+    <div class="card">
+      <h3 style="font-size:16px;margin-bottom:8px;">大模型回复反向还原</h3>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">
+        在线 AI（ChatGPT / Claude / DeepSeek 等）对脱敏文书进行研判回复后，将带有「某甲」「某乙」等替身的 AI 回复粘贴在下方，配合刚刚生成的账本 (Ledger)，一键恢复为真实当事人姓名。
+      </p>
+
+      <div class="form-group">
+        <label>1. 粘贴本地 Ledger 账本 JSON (或从上方脱敏任务自动继承)</label>
+        <textarea id="restoreLedgerInput" rows="4" placeholder='{"entities": [{"original": "张三", "replacement": "某甲"}]}'></textarea>
+      </div>
+
+      <div class="diff-box" style="margin-top:16px;">
+        <div class="diff-pane">
+          <h4>2. 粘贴 AI 生成的答复文本 (含替身)</h4>
+          <textarea id="restoreSourceInput" placeholder="例如：根据案件材料，原告某甲与被告某单位A之间的买卖合同合法有效..."></textarea>
+        </div>
+        <div class="diff-pane">
+          <h4>3. 还原后真实文本</h4>
+          <textarea id="restoreOutput" readonly placeholder="点击下方「一键还原真实当事人」后在此输出..."></textarea>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;display:flex;gap:10px;">
+        <button class="btn btn-primary" onclick="startRestore()">🔄 一键还原真实当事人名称</button>
+        <button class="btn btn-secondary" onclick="copyRestoredText()">📋 复制还原文本</button>
+      </div>
+      <div id="restoreWarnings" class="alert alert-warning hidden" role="status"></div>
+    </div>
+  </div>
+
+  <!-- TAB 4: ABOUT -->
+  <div id="about-tab" class="tab-content hidden">
+    <div class="card">
+      <h3 style="font-size:16px;margin-bottom:12px;">脱敏模式与规则对照表</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>模式 (Mode)</th>
+              <th>适用去向</th>
+              <th>当事人姓名</th>
+              <th>企业单位名称</th>
+              <th>法院案号</th>
+              <th>身份证/手机/银行卡</th>
+              <th>审判人员</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>ai (在线大模型)</strong></td>
+              <td>发给 ChatGPT / Claude / DeepSeek 等</td>
+              <td>替换为 某甲、某乙</td>
+              <td>替换为 某单位A、某单位B</td>
+              <td>替换为 (20XX)XX民初XX号</td>
+              <td>[身份证号]、[手机号]、[银行账号]</td>
+              <td>替换去除 (防裁判文书反查)</td>
+            </tr>
+            <tr>
+              <td><strong>production (诉讼立案)</strong></td>
+              <td>提交法院立案、交付对方当事人</td>
+              <td><strong>完整保留</strong></td>
+              <td><strong>完整保留</strong></td>
+              <td><strong>完整保留</strong></td>
+              <td>去掉高敏项保全隐私</td>
+              <td><strong>完整保留</strong></td>
+            </tr>
+            <tr>
+              <td><strong>publish (对外发布)</strong></td>
+              <td>公众号案例解读、对外法务宣传</td>
+              <td>全体化名 张某、李某</td>
+              <td>替换为 某科技公司</td>
+              <td>模糊年份与序号</td>
+              <td>全部隐去</td>
+              <td><strong>完整保留</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer with lawyer signature -->
+  <footer>
+    <div class="footer-author">
+      <span>中国法律文书本地脱敏助手</span>
+      <span>·</span>
+      <span>架构与设计：<a href="https://github.com/qwertyzhu/legal-redactor" target="_blank">lawyer朱思浩</a></span>
+    </div>
+    <div>
+      <span>100% Local-First（数据绝不离机）</span>
+      <span>·</span>
+      <span>Apache-2.0 License</span>
+    </div>
+  </footer>
+
+</div>
+
+<!-- 模态弹窗：AI 模型配置 -->
+<div id="modelModal" class="modal-overlay hidden" onclick="if(event.target===this) closeModelModal()">
+  <div class="modal-content">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <h3 style="font-size:16px;font-weight:700;">⚙️ 智能实体抽取模型配置</h3>
+      <button class="btn btn-secondary" style="padding:4px 8px;font-size:12px;" onclick="closeModelModal()">✕</button>
+    </div>
+
+    <div class="form-group">
+      <label>模型通道类型</label>
+      <select id="cfgProvider" onchange="handleProviderChange()">
+        <option value="ollama" selected>🟢 本地 Ollama (推荐 · 100% 本地运算，数据绝不出机)</option>
+        <option value="openai">🟡 在线 API (DeepSeek / 硅基流动 / 兼容 OpenAI)</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>服务 API 地址 (Base URL)</label>
+      <input type="text" id="cfgEndpoint" class="form-control" value="http://localhost:11434">
+      <div id="endpointHelp" style="font-size:12px;color:var(--text-muted);margin-top:4px;">
+        本地 Ollama 默认地址为 <code>http://localhost:11434</code>。
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>模型名称 (Model)</label>
+      <input type="text" id="cfgModel" class="form-control" value="qwen2.5:7b">
+      <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">
+        Ollama 推荐如 <code>qwen2.5:7b</code> 或 <code>qwen2.5:14b</code>；DeepSeek 为 <code>deepseek-chat</code>。
+      </div>
+    </div>
+
+    <div class="form-group" id="cfgApiKeyGroup" style="display:none;">
+      <label>API Key (密钥)</label>
+      <input type="password" id="cfgApiKey" class="form-control" placeholder="sk-...">
+      <div style="font-size:12px;color:var(--warning);margin-top:4px;">
+        ⚠️ 警示：使用在线 API 会将提示词与文档片段发送至第三方云端，涉密案卷请务必选择本地 Ollama！
+      </div>
+    </div>
+
+    <div style="margin-top:22px;display:flex;justify-content:space-between;align-items:center;">
+      <button class="btn btn-secondary" onclick="testModelConnection()">🔌 测试连接</button>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-secondary" onclick="closeModelModal()">取消</button>
+        <button class="btn btn-primary" onclick="saveModelConfig()">保存配置</button>
+      </div>
+    </div>
+
+    <div id="modelTestResult" style="margin-top:12px;font-size:13px;"></div>
+  </div>
+</div>
+
+<script>
+// PDF.js worker 配置
+if (window.pdfjsLib) {
+  try {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  } catch(e) {
+    console.warn("Worker setup notice:", e);
+  }
+}
+
+let currentFile = null;
+let currentArrayBuffer = null;
+let currentPlan = null;
+let currentAuditMd = '';
+let currentLedgerJson = null;
+
+// 模型配置管理 (localStorage)
+const DEFAULT_MODEL_CONFIG = {
+  provider: 'ollama',
+  endpoint: 'http://localhost:11434',
+  model: 'qwen2.5:7b',
+  apiKey: ''
+};
+
+function getModelConfig() {
+  try {
+    const raw = localStorage.getItem('legal_redactor_model_cfg');
+    if (raw) return { ...DEFAULT_MODEL_CONFIG, ...JSON.parse(raw) };
+  } catch(e) {}
+  return DEFAULT_MODEL_CONFIG;
+}
+
+function updateModelBadgeUI() {
+  const cfg = getModelConfig();
+  const label = document.getElementById('modelBadgeLabel');
+  const chatLabel = document.getElementById('chatModelStatusText');
+  if (cfg.provider === 'ollama') {
+    label.textContent = `🟢 本地 Ollama (${cfg.model})`;
+    chatLabel.textContent = `由本地 Ollama (${cfg.model}) 驱动 · 100% 本地运算`;
+  } else {
+    label.textContent = `🟡 在线 API (${cfg.model})`;
+    chatLabel.textContent = `由在线模型 (${cfg.model}) 驱动`;
+  }
+}
+
+function openModelModal() {
+  const cfg = getModelConfig();
+  document.getElementById('cfgProvider').value = cfg.provider;
+  document.getElementById('cfgEndpoint').value = cfg.endpoint;
+  document.getElementById('cfgModel').value = cfg.model;
+  document.getElementById('cfgApiKey').value = cfg.apiKey || '';
+  handleProviderChange();
+  document.getElementById('modelTestResult').innerHTML = '';
+  document.getElementById('modelModal').classList.remove('hidden');
+}
+
+function closeModelModal() {
+  document.getElementById('modelModal').classList.add('hidden');
+}
+
+function handleProviderChange() {
+  const prov = document.getElementById('cfgProvider').value;
+  const keyGroup = document.getElementById('cfgApiKeyGroup');
+  const ep = document.getElementById('cfgEndpoint');
+  const epHelp = document.getElementById('endpointHelp');
+  const model = document.getElementById('cfgModel');
+
+  if (prov === 'ollama') {
+    keyGroup.style.display = 'none';
+    if (ep.value.includes('api.deepseek') || ep.value.includes('api.openai')) {
+      ep.value = 'http://localhost:11434';
+      model.value = 'qwen2.5:7b';
+    }
+    epHelp.innerHTML = '本地 Ollama 默认地址为 <code>http://localhost:11434</code>。';
+  } else {
+    keyGroup.style.display = 'block';
+    if (ep.value.includes('localhost') || ep.value.includes('127.0.0.1')) {
+      ep.value = 'https://api.deepseek.com/v1';
+      model.value = 'deepseek-chat';
+    }
+    epHelp.innerHTML = '兼容 OpenAI 的 API 地址，如 <code>https://api.deepseek.com/v1</code>。';
+  }
+}
+
+async function testModelConnection() {
+  const resEl = document.getElementById('modelTestResult');
+  resEl.innerHTML = '<span class="spinner" style="border-top-color:var(--accent);"></span> 正在测试连接...';
+
+  const prov = document.getElementById('cfgProvider').value;
+  const endpoint = document.getElementById('cfgEndpoint').value.trim();
+  const model = document.getElementById('cfgModel').value.trim();
+  const apiKey = document.getElementById('cfgApiKey').value.trim();
+
+  try {
+    if (prov === 'ollama') {
+      const res = await fetch(`${endpoint.replace(/\/+$/, '')}/api/tags`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const models = (data.models || []).map(m => m.name);
+      resEl.innerHTML = `<span style="color:var(--success);">✅ 连接成功！检测到本地已有模型: ${models.slice(0, 3).join(', ') || '已就绪'}</span>`;
+    } else {
+      const res = await fetch(`${endpoint.replace(/\/+$/, '')}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: model,
+          messages: [{ role: 'user', content: 'hi' }],
+          max_tokens: 5
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+      resEl.innerHTML = `<span style="color:var(--success);">✅ 在线 API 连接成功，模型正常响应！</span>`;
+    }
+  } catch(err) {
+    resEl.innerHTML = `<span style="color:var(--danger);">❌ 连接失败: ${escapeHtml(err.message)}<br><small style="color:var(--text-muted);">注：若本地 Ollama 报错跨域，启动时需设 OLLAMA_ORIGINS="*"</small></span>`;
+  }
+}
+
+function saveModelConfig() {
+  const cfg = {
+    provider: document.getElementById('cfgProvider').value,
+    endpoint: document.getElementById('cfgEndpoint').value.trim(),
+    model: document.getElementById('cfgModel').value.trim(),
+    apiKey: document.getElementById('cfgApiKey').value.trim()
+  };
+  localStorage.setItem('legal_redactor_model_cfg', JSON.stringify(cfg));
+  updateModelBadgeUI();
+  closeModelModal();
+}
+
+// AI 对话交互逻辑
+async function sendChatInstruction() {
+  const inputEl = document.getElementById('chatInput');
+  const prompt = inputEl.value.trim();
+  if (!prompt) return;
+
+  inputEl.value = '';
+  appendChatBubble('user', prompt);
+
+  const sendBtn = document.getElementById('chatSendBtn');
+  sendBtn.disabled = true;
+  const loadingBubble = appendChatBubble('assistant', '<span class="spinner" style="border-top-color:var(--primary);"></span> 正在解析指令并匹配文书实体...');
+
+  // 提取当前文书文字片段作为上下文
+  let textSnippet = '';
+  if (currentFile && currentArrayBuffer) {
+    const ext = currentFile.name.split('.').pop().toLowerCase();
+    if (ext === 'docx') {
+      try {
+        const zip = await JSZip.loadAsync(currentArrayBuffer);
+        const xml = await zip.file("word/document.xml").async("string");
+        textSnippet = xml.replace(/<[^>]+>/g, ' ').slice(0, 1500);
+      } catch(e) {}
+    } else if (ext === 'pdf') {
+      try {
+        const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(currentArrayBuffer.slice(0)) }).promise;
+        for (let i = 1; i <= Math.min(pdf.numPages, 2); i++) {
+          const page = await pdf.getPage(i);
+          const tc = await page.getTextContent();
+          textSnippet += tc.items.map(it => it.str).join(' ') + ' ';
+        }
+        textSnippet = textSnippet.slice(0, 1500);
+      } catch(e) {}
+    } else {
+      textSnippet = new TextDecoder('utf-8').decode(currentArrayBuffer).slice(0, 1500);
+    }
+  } else {
+    textSnippet = document.getElementById('textSourceInput').value.slice(0, 1500);
+  }
+
+  try {
+    const cfg = getModelConfig();
+    const systemPrompt = `你是一名资深中国法律文书脱敏助手。律师向你提出了具体的文书脱敏要求，请根据指令和文书片段抽取出需要调整的实体、替身以及保留白名单。
+请且仅以纯 JSON 对象返回，禁止任何 Markdown 格式或额外文字，格式规范如下：
+{
+  "reply": "向律师汇报你的处理结果（2句话，亲切干练）",
+  "add_entities": [
+    {"original": "需脱敏原文", "replacement": "替换后替身", "category": "person/company/work/other"}
+  ],
+  "preserve_terms": ["需原样保留不脱敏的词句或金额"],
+  "toggle_flags": {
+    "keep_uscc": true或false(若提到保留统一代码/税号时设为true),
+    "redact_staff": true或false(若提到隐去法官/法官助理/书记员时设为true)
+  }
+}`;
+
+    const userContent = `【律师指令】: ${prompt}\n\n【文书参考内容】:\n${textSnippet || '（用户尚未上传具体文书，请根据通用中国民事起诉状/合同上下文推断实体要求）'}`;
+
+    let jsonStr = '';
+    if (cfg.provider === 'ollama') {
+      const res = await fetch(`${cfg.endpoint.replace(/\/+$/, '')}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: cfg.model,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userContent }
+          ],
+          stream: false,
+          format: 'json'
+        })
+      });
+      if (!res.ok) throw new Error(`Ollama HTTP ${res.status}`);
+      const data = await res.json();
+      jsonStr = data.message?.content || '{}';
+    } else {
+      const res = await fetch(`${cfg.endpoint.replace(/\/+$/, '')}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${cfg.apiKey}`
+        },
+        body: JSON.stringify({
+          model: cfg.model,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userContent }
+          ],
+          response_format: { type: 'json_object' }
+        })
+      });
+      if (!res.ok) throw new Error(`API HTTP ${res.status}: ${await res.text()}`);
+      const data = await res.json();
+      jsonStr = data.choices?.[0]?.message?.content || '{}';
+    }
+
+    // 清理可能的 markdown 代码块包装
+    jsonStr = jsonStr.replace(/^```json\s*/i, '').replace(/\s*```$/, '').trim();
+    const result = JSON.parse(jsonStr);
+
+    // 自动应用实体与白名单
+    applyModelParsedResult(result);
+
+    // 渲染助手答复
+    let replyHtml = `<div>${escapeHtml(result.reply || '已成功解析并为你更新脱敏计划！')}</div>`;
+    if (result.add_entities && result.add_entities.length > 0) {
+      replyHtml += `<div style="margin-top:6px;font-size:12px;color:var(--text-muted);">已添加实体: ` +
+        result.add_entities.map(e => `<strong>${escapeHtml(e.original)} ➔ ${escapeHtml(e.replacement)}</strong>`).join('、') + `</div>`;
+    }
+    if (result.preserve_terms && result.preserve_terms.length > 0) {
+      replyHtml += `<div style="margin-top:4px;font-size:12px;color:var(--success);">已加入保留名单: ` +
+        result.preserve_terms.map(p => `<code>${escapeHtml(p)}</code>`).join('、') + `</div>`;
+    }
+    replyHtml += `<div style="margin-top:8px;font-size:12px;color:var(--primary);font-weight:600;">✨ 规则已生效，现在点击下方「立即开始脱敏处理」即可导出！</div>`;
+
+    loadingBubble.innerHTML = replyHtml;
+  } catch(err) {
+    console.error(err);
+    loadingBubble.innerHTML = `<span style="color:var(--danger);">⚠️ 指令调用遇到问题: ${escapeHtml(err.message)}</span><br><small style="color:var(--text-muted);">提示：若为本地 Ollama，请确认本机 <code>ollama serve</code> 已启动并支持跨域；或点击右上角「⚙️ 模型」切换为在线 API。</small>`;
+  } finally {
+    sendBtn.disabled = false;
+  }
+}
+
+function applyModelParsedResult(result) {
+  // 1. 添加实体
+  if (result.add_entities && result.add_entities.length > 0) {
+    const el = document.getElementById('fileEntitiesJson');
+    let existing = [];
+    try {
+      if (el.value.trim()) existing = JSON.parse(el.value.trim());
+    } catch(e) {}
+    for (const ent of result.add_entities) {
+      if (!existing.some(e => e.original === ent.original)) {
+        existing.push(ent);
+      }
+    }
+    el.value = JSON.stringify(existing, null, 2);
+  }
+
+  // 2. 添加保留项
+  if (result.preserve_terms && result.preserve_terms.length > 0) {
+    const el = document.getElementById('fileAllowlist');
+    const lines = el.value.split('\n').map(s => s.trim()).filter(Boolean);
+    for (const p of result.preserve_terms) {
+      if (!lines.includes(p)) lines.push(p);
+    }
+    el.value = lines.join('\n');
+  }
+
+  // 3. 切换开关
+  if (result.toggle_flags) {
+    if (typeof result.toggle_flags.keep_uscc === 'boolean') {
+      document.getElementById('fileKeepUscc').checked = result.toggle_flags.keep_uscc;
+    }
+    if (typeof result.toggle_flags.redact_staff === 'boolean') {
+      document.getElementById('fileRedactCourtStaff').checked = result.toggle_flags.redact_staff;
+    }
+  }
+}
+
+function appendChatBubble(role, content) {
+  const container = document.getElementById('chatHistory');
+  const msgDiv = document.createElement('div');
+  msgDiv.className = `chat-msg ${role}`;
+  const bubble = document.createElement('div');
+  bubble.className = 'chat-bubble';
+  bubble.innerHTML = content;
+  msgDiv.appendChild(bubble);
+  container.appendChild(msgDiv);
+  container.scrollTop = container.scrollHeight;
+  return bubble;
+}
+
+function applyQuickPrompt(text) {
+  document.getElementById('chatInput').value = text;
+  sendChatInstruction();
+}
+
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+  const btn = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.getAttribute('onclick').includes(tabId));
+  if (btn) btn.classList.add('active');
+  const target = document.getElementById(tabId);
+  if (target) target.classList.remove('hidden');
+}
+
+function toggleAdvanced(id) {
+  const el = document.getElementById(id);
+  const arrow = document.getElementById(id + 'Arrow');
+  if (el.classList.contains('hidden')) {
+    el.classList.remove('hidden');
+    if (arrow) arrow.textContent = '▲';
+  } else {
+    el.classList.add('hidden');
+    if (arrow) arrow.textContent = '▼';
+  }
+}
+
+function handleModeChange() {
+  const mode = document.getElementById('fileModeSelect').value;
+  document.getElementById('fileRedactCourtStaff').checked = (mode === 'ai');
+}
+
+// 拖拽支持
+const dropzone = document.getElementById('fileDropzone');
+dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropzone.classList.remove('dragover');
+  if (e.dataTransfer.files.length > 0) {
+    handleFileSelect(e.dataTransfer.files[0]);
+  }
+});
+
+async function handleFileSelect(file) {
+  if (!file) return;
+  currentFile = file;
+  currentArrayBuffer = null;
+  document.getElementById('fileResultPanel').classList.add('hidden');
+  document.getElementById('btnDownloadFile').removeAttribute('href');
+  document.getElementById('fileTextLayerBadge').classList.add('hidden');
+  document.getElementById('fileScanBadge').classList.add('hidden');
+  document.getElementById('scannedAlert').classList.add('hidden');
+
+  document.getElementById('fileName').textContent = file.name;
+  document.getElementById('fileSize').textContent = `(${formatSize(file.size)})`;
+
+  const ext = file.name.split('.').pop().toLowerCase();
+  const badge = document.getElementById('fileBadge');
+  badge.className = 'badge';
+  if (ext === 'pdf') {
+    badge.classList.add('badge-pdf'); badge.textContent = 'PDF';
+  } else if (ext === 'docx') {
+    badge.classList.add('badge-docx'); badge.textContent = 'DOCX';
+  } else {
+    badge.classList.add('badge-txt'); badge.textContent = ext.toUpperCase();
+  }
+
+  document.getElementById('fileInfoBar').classList.remove('hidden');
+  document.getElementById('fileDropzone').classList.add('hidden');
+  const startBtn = document.getElementById('fileStartBtn');
+  startBtn.disabled = true;
+  startBtn.innerHTML = '<span class="spinner"></span> 正在解析文件...';
+
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    if (currentFile !== file) return;
+    if (ext === 'pdf') {
+      const task = pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer.slice(0)) });
+      const { pageEntries, scanPages } = await task.promise.then(readPdfPages)
+        .finally(() => task.destroy());
+      if (currentFile !== file) return;
+      if (scanPages.length) {
+        document.getElementById('scannedPageNotice').textContent = scanPageNotice(scanPages);
+        document.getElementById('fileScanBadge').classList.remove('hidden');
+        document.getElementById('scannedAlert').classList.remove('hidden');
+        startBtn.textContent = '扫描页未脱敏';
+        return;
+      }
+      if (pageEntries.some(({ text }) => text.trim())) {
+        document.getElementById('fileTextLayerBadge').classList.remove('hidden');
+      }
+    }
+    currentArrayBuffer = arrayBuffer;
+  } catch (err) {
+    if (currentFile !== file) return;
+    startBtn.textContent = '文件读取失败';
+    alert('无法读取文件: ' + err.message);
+    return;
+  }
+
+  startBtn.disabled = false;
+  startBtn.innerHTML = '<span>立即开始脱敏处理</span>';
+
+  appendChatBubble('assistant', `📄 已接收文档：<strong>${escapeHtml(file.name)}</strong> (${formatSize(file.size)})。你可以直接在下方提出任何个性化要求，或者直接点击「开始脱敏」。`);
+}
+
+function resetFile() {
+  currentFile = null;
+  currentArrayBuffer = null;
+  document.getElementById('fileInput').value = '';
+  document.getElementById('fileInfoBar').classList.add('hidden');
+  document.getElementById('fileDropzone').classList.remove('hidden');
+  document.getElementById('scannedAlert').classList.add('hidden');
+  document.getElementById('fileResultPanel').classList.add('hidden');
+  document.getElementById('fileStartBtn').disabled = true;
+  document.getElementById('fileStartBtn').innerHTML = '<span>立即开始脱敏处理</span>';
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+// 核心规则与替身生成器
+const ALIASES = ['某甲', '某乙', '某丙', '某丁', '某戊', '某己', '某庚', '某辛', '某壬', '某癸'];
+const COMPANY_ALIASES = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c => '某单位' + c);
+const SURNAME_SET = new Set(
+  '赵钱孙李周吴郑王冯陈褚卫蒋沈韩杨朱秦尤许何吕施张孔曹严华金魏陶姜' +
+  '戚谢邹喻柏水窦章云苏潘葛奚范彭郎鲁韦昌马苗凤花方俞任袁柳酆鲍史唐' +
+  '费廉岑薛雷贺倪汤滕殷罗毕郝邬安常乐于时傅皮卞齐康伍余元卜顾孟平黄' +
+  '和穆萧尹姚邵汪祁毛禹狄米贝明臧计伏成戴谈宋茅庞熊纪舒屈项祝董梁杜' +
+  '阮蓝闵席季麻强贾路娄危江童颜郭梅盛林刁钟徐邱骆高夏蔡田樊胡凌霍虞' +
+  '万支柯管卢莫经房裘缪干解应宗丁宣邓郁单杭洪包诸左石崔吉钮龚程嵇邢' +
+  '滑裴陆荣翁荀羊於惠甄曲家封芮羿储靳汲邴糜松井段富巫乌焦巴弓牧山谷' +
+  '车侯宓蓬全郗班仰秋仲伊宫宁仇栾暴甘厉戎祖武符刘景詹束龙叶幸司韶郜' +
+  '黎蓟薄印宿白怀蒲邰从鄂索咸籍赖卓蔺屠蒙池乔阴胥能苍双闻莘党翟谭贡' +
+  '劳逄姬申扶堵冉宰郦雍桑桂濮牛寿通边扈燕冀浦尚农温别庄晏柴瞿阎充慕' +
+  '连茹习宦艾鱼容向古易慎戈廖庾终暨居衡步都耿满弘匡国文寇广禄阙东欧' +
+  '殳沃利蔚越夔隆师巩聂晁勾敖融冷訾辛阚那简饶空曾毋沙乜养鞠须丰巢关' +
+  '蒯相查后荆红游竺权逯盖益桓公' +
+  '肖付闫代兰芦丛岳沿涂牟阳位覃隋植辜丘晋苑畅来苟木邸商揭迟宇鄢稽练' +
+  '冼原官衣楚佟栗台僧谌银扬保旷邝门侍寸过达刀字奉闪税盘闭'
+);
+const COMPOUND_SURNAMES = ['欧阳', '司马', '上官', '诸葛', '司徒', '宇文', '长孙', '慕容', '东方', '皇甫', '令狐', '完颜', '端木', '独孤', '南宫', '尉迟', '公孙'];
+const PERSON_STOPWORDS = ['陈述', '明知', '明确', '方面', '平台', '管理', '管辖', '经营', '经济', '时间', '于是', '应当', '承担', '全部', '安全', '成立', '关于', '支付', '曾经', '向其', '和解', '公开', '公司', '单位', '双方', '代表', '出庭', '作证', '经查', '经审', '申请', '许可', '连带', '计算', '董事长', '总经理', '律师', '法官'];
+let currentRedactedMdText = '';
+
+function hasValidSurname(name) {
+  if (!name || name.includes('某')) return false;
+  if (PERSON_STOPWORDS.some(w => name.startsWith(w))) return false;
+  if ((name.includes('·') || name.includes('•')) && name.length >= 3) return true;
+  if (COMPOUND_SURNAMES.some(s => name.startsWith(s))) return true;
+  return SURNAME_SET.has(name[0]);
+}
+
+function publishAddressAlias(address) {
+  const head = address.slice(0, 24);
+  const district = head.match(/^.{2,20}?(?<!自治)(?:(?<![小园社校景厂院])(?<!部队营)(?<![军驻]营)区|[县旗])/);
+  const city = head.match(/^.{2,12}?(?:市|自治州|盟)(?:[^市县区旗镇乡村街道路号]{2,4}?(?<![超菜夜集早花鱼])市(?!部))?/);
+  return district?.[0] || city?.[0] || '某地址';
+}
+
+function financialAmountValue(amount) {
+  const digits = { 零: 0, 壹: 1, 贰: 2, 貳: 2, 叁: 3, 參: 3, 叄: 3, 肆: 4, 伍: 5, 陆: 6, 陸: 6, 柒: 7, 捌: 8, 玖: 9 };
+  const units = { 拾: 10, 佰: 100, 仟: 1000 };
+  let value = 0;
+  let section = 0;
+  let digit = 0;
+  for (const ch of amount) {
+    if (ch in digits) {
+      digit = digits[ch];
+    } else if (ch in units) {
+      section += (digit || 1) * units[ch];
+      digit = 0;
+    } else if (ch === '亿' || ch === '万' || ch === '萬') {
+      value += (section + digit) * (ch === '亿' ? 100_000_000 : 10_000);
+      section = digit = 0;
+    }
+  }
+  return value + section + digit;
+}
+
+function publishAmountAlias(value) {
+  if (value < 10_000) return '不足万元';
+  if (value < 100_000) return '数万元';
+  if (value < 1_000_000) return '数十万元';
+  if (value < 10_000_000) return '百万元级';
+  if (value < 100_000_000) return '千万元级';
+  return '亿元级';
+}
+
+function buildRedactionPlan(text, options) {
+  const mode = options.mode || 'ai';
+  const autoConfident = options.autoConfident !== false;
+  const keepUscc = !!options.keepUscc;
+  const redactStaff = options.redactStaff !== undefined ? !!options.redactStaff : (mode === 'ai');
+  const customEntities = options.customEntities || [];
+  const allowlist = new Set(options.allowlist || []);
+
+  const entities = [];
+  const seenOriginals = new Set();
+  let aliasIdx = 0;
+  let compIdx = 0;
+  let caseIdx = 0;
+
+  function addHit(original, replacement, category, role) {
+    if (!original || original === replacement || seenOriginals.has(original)) return;
+    if (allowlist.has(original)) return;
+    seenOriginals.add(original);
+    entities.push({ original, replacement, category, role });
+  }
+
+  // 1. 自定义实体补录
+  for (const c of customEntities) {
+    if (c.original && c.replacement) {
+      addHit(c.original, c.replacement, c.category || 'custom', c.role || 'custom');
+    }
+  }
+
+  // 2. 结构性号码检测
+  let m;
+  const idRegex = /(?<!\d)[1-9]\d{5}[\s-]?(?:19|20)\d{2}[\s-]?(?:0[1-9]|1[0-2])[\s-]?(?:0[1-9]|[12]\d|3[01])[\s-]?\d{3}[\s-]?[\dXx](?!\d)/g;
+  while ((m = idRegex.exec(text)) !== null) {
+    addHit(m[0], '[身份证号]', 'id_card', 'structural');
+  }
+
+  const mobileRegex = /(?<!\d)1[3-9](?:[\s\u3000-]{0,2}\d){9}(?!\d)/g;
+  while ((m = mobileRegex.exec(text)) !== null) {
+    addHit(m[0], '[手机号]', 'mobile', 'structural');
+  }
+
+  // 统一社会信用代码 (production 与 ai 默认均去掉，除非勾选保留)
+  if (!keepUscc) {
+    const usccRegex = /(?<![A-Z0-9])[0-9A-HJ-NPQRTUWXY]{2}\d{6}[0-9A-HJ-NPQRTUWXY]{10}(?![A-Z0-9])/g;
+    while ((m = usccRegex.exec(text)) !== null) {
+      if (!/^\d+$/.test(m[0])) addHit(m[0], '[统一社会信用代码]', 'uscc', 'structural');
+    }
+  }
+
+  // 带标签对公/个人账号 + 常见卡号
+  const labeledBank = /(?:账号|帐号|账户|卡号|银行账号|收款账户|开户账号|对公账户)\s*(?:[：:]|为|是)?\s*([0-9][0-9 \u3000-]{6,32}[0-9])/g;
+  while ((m = labeledBank.exec(text)) !== null) {
+    addHit(m[1], '[账号]', 'bank_account', 'structural');
+  }
+  const bankRegex = /(?<!\d)(?:62|60|95|40|41|42|43|44|45|46|47|48|49|51|52|53|54|55)\d{14,17}(?!\d)/g;
+  while ((m = bankRegex.exec(text)) !== null) {
+    addHit(m[0], '[银行账号]', 'bank_account', 'structural');
+  }
+
+  const emailRegex = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+  while ((m = emailRegex.exec(text)) !== null) {
+    addHit(m[0], '[邮箱]', 'email', 'structural');
+  }
+
+  const phoneRegex = /(?<!\d)(?:0\d{2,3}(?:[\s\u3000-]*\d){7,8}|[48]00(?:[\s\u3000-]*\d){7})(?!\d)/g;
+  while ((m = phoneRegex.exec(text)) !== null) {
+    addHit(m[0], '[电话]', 'landline', 'structural');
+  }
+
+  // 7位传统车牌 + 8位新能源车牌
+  const plateRegex = /(?<![A-Z0-9])[京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼][A-HJ-NP-Z][·\s]?[A-HJ-NP-Z0-9]{4,6}[挂学警港澳使领]?(?![A-Z0-9])/g;
+  while ((m = plateRegex.exec(text)) !== null) {
+    addHit(m[0], '[车牌号]', 'plate', 'structural');
+  }
+
+  // 公证书号与案号脱敏 (ai / publish 模式)
+  if (mode === 'ai' || mode === 'publish') {
+    const notaryRegex = /[（(〔【]\d{4}[）)〕】][^（）()〔〕【】\n]{1,24}?证[A-Za-z\u4e00-\u9fa5]{0,4}字\s*第?\s*\d+\s*号/g;
+    while ((m = notaryRegex.exec(text)) !== null) {
+      addHit(m[0], '[公证书号]', 'notary_number', 'structural');
+    }
+    const caseRegex = /(?:[（(〔【]\d{4}[）)〕】](?:[^（）()〔〕【】\n]|[（(][\u4e00-\u9fa5]{1,4}[）)]){0,20}?(?:民|刑|行|执|知|商|赔|清|破|辖|认|仲)(?:[^（）()〔〕【】\n]|[（(][\u4e00-\u9fa5]{1,4}[）)]){0,14}?\d+号)/g;
+    while ((m = caseRegex.exec(text)) !== null) {
+      const stageMatch = m[0].match(/(民|刑|行|执|知|商|赔|清|破|辖|认|仲)(?:[（(][\u4e00-\u9fa5]{1,4}[）)])?(初|终|再|执|督|特|确|案)?/);
+      const kind = stageMatch ? stageMatch[1] : '民';
+      const stg = (stageMatch && stageMatch[2]) ? stageMatch[2] : (kind === '仲' ? '案' : '初');
+      const numSuffix = caseIdx === 0 ? '' : String(caseIdx + 1);
+      caseIdx++;
+      addHit(m[0], `（20XX）X${kind}${stg}X${numSuffix}号`, 'case_number', 'structural');
+    }
+  }
+
+  // 3. 自然语言实体 (ai / publish 模式)
+  if (autoConfident && (mode === 'ai' || mode === 'publish')) {
+    const roleRegex = /(原告|被告|申请人|被申请人|上诉人|被上诉人|第三人|被执行人|法定代表人|委托诉讼代理人|委托代理人|联系人|证人|姓名|权利人|著作权人)[：:\s]*([\u4e00-\u9fa5]{1,6}(?:[·•][\u4e00-\u9fa5]{1,6})+|[\u4e00-\u9fa5]{2,4})(?=[，,。；;、\s\d）)\n]|男|女|联系|电话|手机|身份证|$)/g;
+    while ((m = roleRegex.exec(text)) !== null) {
+      const name = m[2];
+      if (name && hasValidSurname(name) && !['公司', '有限', '组织', '协会', '政府', '法院', '事务所'].some(w => name.includes(w))) {
+        const repl = mode === 'publish'
+          ? (COMPOUND_SURNAMES.find(s => name.length > s.length && name.startsWith(s)) || name[0]) + '某'
+          : (ALIASES[aliasIdx % ALIASES.length] || ('某人' + (aliasIdx + 1)));
+        aliasIdx++;
+        addHit(name, repl, 'person', 'party');
+      }
+    }
+
+    if (redactStaff && mode === 'ai') {
+      const staffRegex = /(审判长|审判员|代理审判员|法官助理|人民陪审员|书记员|执行员)[：:\s]*([\u4e00-\u9fa5]{2,4})(?=[，,。；;、\s\d）)\n]|$)/g;
+      while ((m = staffRegex.exec(text)) !== null) {
+        const name = m[2];
+        if (name && hasValidSurname(name)) {
+          addHit(name, '[审判人员]', 'person', 'court_staff');
+        }
+      }
+    }
+
+    const compRegex = /(?:原告|被告|第三人|上诉人|被上诉人|申请人|被申请人|甲方|乙方|丙方|被授权方|授权方|[：:，,。；;、\n\s]|^)([\u4e00-\u9fa5A-Za-z0-9（）()·]{2,26}(?:合伙企业[（(](?:有限|普通|特殊普通)合伙[）)]|工作室[（(](?:有限|普通)合伙[）)]|有限(?:责任)?公司|股份有限公司|合伙企业|律师事务所|工作室|经营部|商行|服务部))/g;
+    while ((m = compRegex.exec(text)) !== null) {
+      const comp = m[1].replace(/^(?:与|及|和|向|由)/, '');
+      if (comp.length >= 4 && !comp.endsWith('人民法院') && !entities.some(e => e.original === comp)) {
+        const repl = COMPANY_ALIASES[compIdx % COMPANY_ALIASES.length] || ('某单位' + (compIdx + 1));
+        compIdx++;
+        addHit(comp, repl, 'organization', 'party');
+      }
+    }
+
+    // 联动“以下简称”
+    const orgList = entities.filter(e => e.category === 'organization');
+    for (const org of orgList) {
+      let idx = text.indexOf(org.original);
+      while (idx !== -1) {
+        const win = text.slice(idx + org.original.length, idx + org.original.length + 40).replace(/\s+/g, '');
+        const abbrMatch = win.match(/^[（(]?以下(?:简称|称)([^）)。；;，,]{2,28})/);
+        if (abbrMatch) {
+          const body = abbrMatch[1];
+          const quoted = Array.from(body.matchAll(/[“"「『]([^“”"「」『』]{2,16})[”"」』]/g)).map(x => x[1]);
+          const parts = quoted.length ? quoted : body.split(/或|及|、|\//);
+          for (const rawShort of parts) {
+            const shortName = rawShort.trim().replace(/^[“"「『]|[”"」』]$/g, '');
+            if (shortName.length >= 2 && !['甲方', '乙方', '丙方', '原告', '被告', '本公司', '双方'].includes(shortName)) {
+              addHit(shortName, org.replacement, 'organization', org.role);
+            }
+          }
+        }
+        idx = text.indexOf(org.original, idx + org.original.length);
+      }
+    }
+
+    if (mode === 'publish') {
+      const addressRegex = /(?:住所地|住址|地址|送达地址|联系地址|经营场所|注册地址|所在地|住|现住|户籍地|经常居住地)[：:\s]*([一-鿿0-9A-Za-z（）()·\- ]{6,80}?[号室层幢栋弄巷街路道村组区县市省镇乡][一-鿿0-9A-Za-z（）()·\- ]{0,30})/g;
+      const addressBeforeClause = /[0-9] *(?:号(?:院|楼)?|单元|[幢栋座层室弄巷])(?= *(?:作为|用作|用于|属于|(?:为|系|是)(?:约定|指定|双方|当事人|原告|被告|本案|本合同|送达|通讯|通信|联系)))/;
+      const addressReference = /^(?:(?:为|是|系) *)?(?:同上|(?:上述|前述|以上)(?:住址|地址))/;
+      const addressReferenceUnit = /^ *第?[0-9零〇一二两三四五六七八九十百千]+ *(?:号|楼|单元|[栋幢座层室])/;
+      const addressComponent = /[一-鿿](?:省(?!略)|市(?!场)|区(?!域|分|别)|[县旗镇乡村]|自治州|盟)|[0-9零〇一二两三四五六七八九十百千] *(?:号|室|层|幢|栋|弄|巷|单元)|(?:大道|大街|(?<!道)路|街(?:道)?|巷|弄)(?= *(?:$|[0-9]|[东西南北]侧))/;
+      const residenceComponent = /宿舍|小区$|住宅|公寓|家属[院楼]|[0-9] *(?:号[院楼]|单元|[栋幢座室])/;
+      let scannedUntil = 0;
+      while ((m = addressRegex.exec(text)) !== null) {
+        const match = m[1];
+        const start = addressRegex.lastIndex - match.trimStart().length;
+        let address = match.trim();
+        const rescanned = m.index < scannedUntil;
+        scannedUntil = Math.max(scannedUntil, addressRegex.lastIndex);
+        const boundary = address.match(addressBeforeClause);
+        if (boundary) {
+          address = address.slice(0, boundary.index + boundary[0].length);
+          addressRegex.lastIndex = start + address.length;
+        }
+        if (rescanned) {
+          const reference = address.match(addressReference);
+          const hasComponent = reference ? addressReferenceUnit.test(address.slice(reference[0].length)) : addressComponent.test(address);
+          if (!hasComponent) {
+            addressRegex.lastIndex = start + (reference ? reference[0].length : 0);
+            continue;
+          }
+        }
+        if (address.length < 6 || (address.length < 12 && address.includes('法院') && !residenceComponent.test(address))) continue;
+        addHit(address, publishAddressAlias(address), 'address', 'party');
+      }
+
+      const amountRegex = /(?<!\d)(?:人民币|RMB|[￥¥])?\s*(?:\d{1,3}(?:[,，]\d{3})+|\d+)(?:\.\d+)?\s*(?:万元|元)/g;
+      for (const [match] of text.matchAll(amountRegex)) {
+        const amount = match.trim();
+        const value = Number(amount.replace(/[^\d.]/g, '')) * (amount.endsWith('万元') ? 10_000 : 1);
+        addHit(amount, publishAmountAlias(value), 'amount', 'other');
+      }
+
+      const financialAmountRegex = /(?:人民币)?[零壹贰貳叁參叄肆伍陆陸柒捌玖拾佰仟萬万亿元圆角分整]+[元圆]整?/g;
+      for (const match of text.matchAll(financialAmountRegex)) {
+        const amount = match[0];
+        if (!/[壹贰貳叁參叄肆伍陆陸柒捌玖]/.test(amount)) continue;
+        const context = text.slice(Math.max(0, match.index - 16), match.index);
+        if (/(?:赔偿|索赔|标的|诉讼请求|违约金|许可费|稿酬|报酬|损失)/.test(context) || !/(?:月薪|年薪|工资|薪资|存款|余额)/.test(context)) continue;
+        addHit(amount, publishAmountAlias(financialAmountValue(amount)), 'amount', 'other');
+      }
+    }
+  }
+
+  entities.sort((a, b) => b.original.length - a.original.length);
+  return entities;
+}
+
+function findMappingSpans(text, plan) {
+  const spans = [];
+  for (const ent of plan) {
+    if (!ent.original) continue;
+    let pos = text.indexOf(ent.original);
+    while (pos !== -1) {
+      const end = pos + ent.original.length;
+      const overlaps = spans.some(s => !(end <= s.start || pos >= s.end));
+      if (!overlaps) {
+        spans.push({ start: pos, end, replacement: ent.replacement, original: ent.original });
+      }
+      pos = text.indexOf(ent.original, pos + 1);
+    }
+  }
+  spans.sort((a, b) => a.start - b.start);
+  return spans;
+}
+
+function applyPlanToText(text, plan) {
+  if (!text || !plan.length) return text;
+  const spans = findMappingSpans(text, plan);
+  if (!spans.length) return text;
+  let out = '';
+  let last = 0;
+  for (const s of spans) {
+    out += text.slice(last, s.start) + s.replacement;
+    last = s.end;
+  }
+  return out + text.slice(last);
+}
+
+// 开始脱敏主入口
+async function startFileRedact() {
+  if (!currentFile || !currentArrayBuffer) return;
+  const file = currentFile;
+  const startBtn = document.getElementById('fileStartBtn');
+  startBtn.disabled = true;
+  startBtn.innerHTML = '<span class="spinner"></span> 正在本地脱敏处理中...';
+
+  const ext = currentFile.name.split('.').pop().toLowerCase();
+  const mode = document.getElementById('fileModeSelect').value;
+  const autoConfident = document.getElementById('fileAutoConfident').checked;
+  const keepUscc = document.getElementById('fileKeepUscc').checked;
+  const redactStaff = document.getElementById('fileRedactCourtStaff').checked;
+
+  let customEntities = [];
+  try {
+    const rawCustom = document.getElementById('fileEntitiesJson').value.trim();
+    if (rawCustom) customEntities = JSON.parse(rawCustom);
+  } catch(e) {
+    alert('自定义实体 JSON 格式不正确: ' + e);
+    startBtn.disabled = false;
+    startBtn.innerHTML = '<span>立即开始脱敏处理</span>';
+    return;
+  }
+
+  const allowlist = document.getElementById('fileAllowlist').value.split('\n').map(s => s.trim()).filter(Boolean);
+
+  try {
+    let resultBlob = null;
+    let outFileName = '';
+    let plan = [];
+    let redactedText = '';
+
+    if (ext === 'docx') {
+      const res = await redactDocx(currentArrayBuffer, { mode, autoConfident, keepUscc, redactStaff, customEntities, allowlist });
+      resultBlob = res.blob;
+      plan = res.plan;
+      redactedText = res.redactedText || '';
+      outFileName = file.name.replace(/\.docx$/i, `.redacted-${mode}.docx`);
+    } else if (ext === 'pdf') {
+      const res = await redactPdf(currentArrayBuffer, { mode, autoConfident, keepUscc, redactStaff, customEntities, allowlist });
+      resultBlob = res.blob;
+      plan = res.plan;
+      redactedText = res.redactedText || '';
+      outFileName = file.name.replace(/\.pdf$/i, `.redacted-${mode}.pdf`);
+    } else {
+      const text = new TextDecoder('utf-8').decode(currentArrayBuffer);
+      plan = buildRedactionPlan(text, { mode, autoConfident, keepUscc, redactStaff, customEntities, allowlist });
+      const outText = applyPlanToText(text, plan);
+      redactedText = outText;
+      resultBlob = new Blob([outText], { type: 'text/plain;charset=utf-8' });
+      outFileName = currentFile.name.replace(/\.(txt|md)$/i, `.redacted-${mode}.$1`);
+    }
+
+    if (currentFile !== file) return;
+    currentRedactedMdText = redactedText;
+    currentPlan = plan;
+    currentLedgerJson = { mode, timestamp: new Date().toISOString(), entities: plan };
+    currentAuditMd = generateAuditMarkdown(currentFile.name, outFileName, mode, plan);
+
+    const dlBtn = document.getElementById('btnDownloadFile');
+    dlBtn.href = URL.createObjectURL(resultBlob);
+    dlBtn.download = outFileName;
+
+    const mdBtn = document.getElementById('btnDownloadMdText');
+    const pdfNotice = document.getElementById('pdfRasterNotice');
+    if (currentRedactedMdText) {
+      mdBtn.classList.remove('hidden');
+    } else {
+      mdBtn.classList.add('hidden');
+    }
+    if (ext === 'pdf') {
+      pdfNotice.classList.remove('hidden');
+    } else {
+      pdfNotice.classList.add('hidden');
+    }
+
+    renderResult(outFileName, plan);
+
+    startBtn.disabled = false;
+    startBtn.innerHTML = '<span>重新脱敏</span>';
+  } catch (err) {
+    if (currentFile !== file) return;
+    startBtn.disabled = false;
+    startBtn.innerHTML = '<span>立即开始脱敏处理</span>';
+    alert('脱敏处理异常: ' + err.message);
+  }
+}
+
+// OOXML 跨 run 原位替换与元数据清理
+function localTagName(node) {
+  return (node && (node.localName || (node.nodeName ? node.nodeName.split(':').pop() : ''))) || '';
+}
+
+function flattenDomRevisionsAndAuthors(xmlDoc) {
+  const all = Array.from(xmlDoc.getElementsByTagName('*'));
+  for (const el of all) {
+    const tag = localTagName(el);
+    if ((tag === 'del' || tag === 'moveFrom') && el.parentNode) {
+      el.parentNode.removeChild(el);
+    }
+  }
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const el of Array.from(xmlDoc.getElementsByTagName('*'))) {
+      const tag = localTagName(el);
+      if ((tag === 'ins' || tag === 'moveTo') && el.parentNode) {
+        while (el.firstChild) el.parentNode.insertBefore(el.firstChild, el);
+        el.parentNode.removeChild(el);
+        changed = true;
+        break;
+      }
+    }
+  }
+  for (const el of Array.from(xmlDoc.getElementsByTagName('*'))) {
+    for (const attr of Array.from(el.attributes || [])) {
+      const aName = attr.localName || attr.name.split(':').pop();
+      if (aName === 'author' || aName === 'lastModifiedBy') {
+        el.setAttribute(attr.name, '作者');
+      } else if (/^rsid/i.test(aName)) {
+        el.removeAttribute(attr.name);
+      }
+    }
+  }
+}
+
+function replaceAcrossDomRuns(tNodes, plan) {
+  if (!tNodes.length || !plan.length) return;
+  const texts = tNodes.map(n => n.textContent || '');
+  const offsets = [];
+  let pos = 0;
+  for (const t of texts) {
+    offsets.push(pos);
+    pos += t.length;
+  }
+  const spans = findMappingSpans(texts.join(''), plan);
+  if (!spans.length) return;
+
+  function nodeAt(charIdx) {
+    let i = 0;
+    while (i + 1 < offsets.length && offsets[i + 1] <= charIdx) i++;
+    return i;
+  }
+
+  for (let s = spans.length - 1; s >= 0; s--) {
+    const { start, end, replacement } = spans[s];
+    const i = nodeAt(start);
+    const j = nodeAt(end - 1);
+    const a = start - offsets[i];
+    const b = end - offsets[j];
+    if (i === j) {
+      texts[i] = texts[i].slice(0, a) + replacement + texts[i].slice(b);
+    } else {
+      texts[i] = texts[i].slice(0, a) + replacement;
+      for (let k = i + 1; k < j; k++) texts[k] = '';
+      texts[j] = texts[j].slice(b);
+    }
+  }
+  for (let idx = 0; idx < tNodes.length; idx++) {
+    if ((tNodes[idx].textContent || '') !== texts[idx]) {
+      tNodes[idx].textContent = texts[idx];
+      if (/^\s|\s$/.test(texts[idx])) {
+        tNodes[idx].setAttribute('xml:space', 'preserve');
+      }
+    }
+  }
+}
+
+function collectParagraphSegments(pEl) {
+  const groups = [];
+  let cur = [];
+  function walk(node) {
+    for (const child of Array.from(node.childNodes || [])) {
+      if (child.nodeType !== 1) continue;
+      const tag = localTagName(child);
+      if (tag === 'p') continue; // 嵌套文本框段落单独遍历
+      if (tag === 't') {
+        cur.push(child);
+      } else if (tag === 'tab' || tag === 'br') {
+        if (cur.length) { groups.push(cur); cur = []; }
+      } else {
+        walk(child);
+      }
+    }
+  }
+  walk(pEl);
+  if (cur.length) groups.push(cur);
+  return groups;
+}
+
+function scrubStructuralPii(text) {
+  if (!text) return text;
+  return text
+    .replace(/(?<=:\/\/)([^/\s:@]{1,64}:[^/\s@]{4,64})@/g, '[参数]@')
+    .replace(/([?&](?:access_token|refresh_token|id_token|token|password|passwd|pwd|secret|session|sid|api_key|apikey|key|auth|cookie)=)([^&#\s<>"'\]）)，。；、]{4,})/gi, '$1[参数]')
+    .replace(/(?<!\d)[1-9]\d{5}[\s-]?(?:19|20)\d{2}[\s-]?(?:0[1-9]|1[0-2])[\s-]?(?:0[1-9]|[12]\d|3[01])[\s-]?\d{3}[\s-]?[\dXx](?!\d)/g, '[身份证号]')
+    .replace(/(?<!\d)1[3-9](?:[\s\u3000-]{0,2}\d){9}(?!\d)/g, '[手机号]')
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[邮箱]')
+    .replace(/(?<!\d)(?:0\d{2,3}(?:[\s\u3000-]*\d){7,8}|[48]00(?:[\s\u3000-]*\d){7})(?!\d)/g, '[电话]');
+}
+
+// DOCX 纯浏览器 DOM 级原位脱敏（支持跨 run 拼接、清理修订、元数据及外链）
+async function redactDocx(arrayBuffer, options) {
+  const zip = await JSZip.loadAsync(arrayBuffer);
+  const parser = new DOMParser();
+  const serializer = new XMLSerializer();
+  const textPartNames = Object.keys(zip.files).filter(f =>
+    /^word\/(document|header\d+|footer\d+|footnotes|endnotes|comments)\.xml$/.test(f)
+  );
+
+  const parsedParts = [];
+  const extractedParas = [];
+
+  for (const name of textPartNames) {
+    const rawXml = await zip.file(name).async('string');
+    const xmlDoc = parser.parseFromString(rawXml, 'application/xml');
+    flattenDomRevisionsAndAuthors(xmlDoc);
+    const paras = Array.from(xmlDoc.getElementsByTagName('*')).filter(el => localTagName(el) === 'p');
+    for (const p of paras) {
+      const segs = collectParagraphSegments(p);
+      const pText = segs.map(g => g.map(n => n.textContent || '').join('')).join('\t');
+      if (pText.trim()) extractedParas.push(pText);
+    }
+    parsedParts.push({ name, xmlDoc, paras });
+  }
+
+  const fullText = extractedParas.join('\n');
+  const plan = buildRedactionPlan(fullText, options);
+  const redactedText = applyPlanToText(fullText, plan);
+
+  for (const part of parsedParts) {
+    for (const p of part.paras) {
+      for (const seg of collectParagraphSegments(p)) {
+        replaceAcrossDomRuns(seg, plan);
+      }
+    }
+    zip.file(part.name, serializer.serializeToString(part.xmlDoc));
+  }
+
+  const clearCoreTags = new Set(['title', 'subject', 'description', 'keywords', 'category', 'contentStatus']);
+  const skipCoreTags = new Set(['created', 'modified', 'lastPrinted', 'revision']);
+  if (zip.file('docProps/core.xml')) {
+    const coreDoc = parser.parseFromString(await zip.file('docProps/core.xml').async('string'), 'application/xml');
+    for (const el of Array.from(coreDoc.getElementsByTagName('*'))) {
+      const tag = localTagName(el);
+      if (tag === 'creator' || tag === 'lastModifiedBy') el.textContent = '作者';
+      else if (clearCoreTags.has(tag)) el.textContent = '';
+      else if (!skipCoreTags.has(tag) && el.textContent && el.children.length === 0) {
+        el.textContent = scrubStructuralPii(applyPlanToText(el.textContent, plan));
+      }
+    }
+    zip.file('docProps/core.xml', serializer.serializeToString(coreDoc));
+  }
+  if (zip.file('docProps/app.xml')) {
+    const appDoc = parser.parseFromString(await zip.file('docProps/app.xml').async('string'), 'application/xml');
+    for (const el of Array.from(appDoc.getElementsByTagName('*'))) {
+      if (['Company', 'Manager', 'CompanyDoc', 'HyperlinkBase'].includes(localTagName(el))) el.textContent = '';
+    }
+    zip.file('docProps/app.xml', serializer.serializeToString(appDoc));
+  }
+  if (zip.file('docProps/custom.xml')) {
+    const customDoc = parser.parseFromString(await zip.file('docProps/custom.xml').async('string'), 'application/xml');
+    const root = customDoc.documentElement;
+    if (root) {
+      while (root.firstChild) root.removeChild(root.firstChild);
+    }
+    zip.file('docProps/custom.xml', serializer.serializeToString(customDoc));
+  }
+  const dropHttp = (options.mode || 'ai') !== 'production';
+  const relsNames = Object.keys(zip.files).filter(f => /^word\/_rels\/.*\.rels$/.test(f));
+  for (const relName of relsNames) {
+    const relDoc = parser.parseFromString(await zip.file(relName).async('string'), 'application/xml');
+    let relChanged = false;
+    for (const el of Array.from(relDoc.getElementsByTagName('*'))) {
+      if (localTagName(el) !== 'Relationship') continue;
+      const target = el.getAttribute('Target') || '';
+      if (/^(?:mailto|tel):/i.test(target)) {
+        el.setAttribute('Target', '#');
+        relChanged = true;
+      } else if (el.getAttribute('TargetMode') === 'External') {
+        if (dropHttp) {
+          el.setAttribute('Target', '#');
+          relChanged = true;
+        } else if (target) {
+          let scrubbed = scrubStructuralPii(applyPlanToText(target, plan));
+          if (scrubbed.includes('%')) {
+            const secretKeyRe = /^(?:access_token|refresh_token|id_token|token|password|passwd|pwd|secret|session|sid|api_key|apikey|key|auth|cookie)$/i;
+            const scrubPart = (part, escapeSlash, escapeQuery) => {
+              try {
+                const decoded = decodeURIComponent(part);
+                if (decoded === part) return part;
+                let cleaned = scrubStructuralPii(applyPlanToText(decoded, plan));
+                if (cleaned === decoded) return part;
+                if (escapeSlash) cleaned = cleaned.replace(/\//g, '%2F');
+                if (escapeQuery) cleaned = cleaned.replace(/&/g, '%26').replace(/#/g, '%23');
+                return cleaned;
+              } catch (_) {
+                return part;
+              }
+            };
+            const hashIdx = scrubbed.indexOf('#');
+            const beforeHash = hashIdx >= 0 ? scrubbed.slice(0, hashIdx) : scrubbed;
+            const frag = hashIdx >= 0 ? '#' + scrubPart(scrubbed.slice(hashIdx + 1), false, false) : '';
+            const qIdx = beforeHash.indexOf('?');
+            const base = qIdx >= 0 ? beforeHash.slice(0, qIdx) : beforeHash;
+            const query = qIdx >= 0
+              ? '?' + beforeHash.slice(qIdx + 1).split('&').map(item => {
+                  const eq = item.indexOf('=');
+                  if (eq >= 0) {
+                    const k = item.slice(0, eq);
+                    const v = item.slice(eq + 1);
+                    let dk = k;
+                    let dv = v;
+                    try { dk = decodeURIComponent(k); } catch (_) {}
+                    try { dv = decodeURIComponent(v); } catch (_) {}
+                    if (secretKeyRe.test(dk) && dv.length >= 4) {
+                      return dk + '=[参数]';
+                    }
+                    return scrubPart(k, false, true) + '=' + scrubPart(v, false, true);
+                  }
+                  return scrubPart(item, false, true);
+                }).join('&')
+              : '';
+            const schemeIdx = base.indexOf('://');
+            const pathStart = schemeIdx >= 0 ? base.indexOf('/', schemeIdx + 3) : 0;
+            const rebuiltBase = pathStart >= 0
+              ? base.slice(0, pathStart) + base.slice(pathStart).split('/').map(s => scrubPart(s, true, false)).join('/')
+              : base;
+            scrubbed = rebuiltBase + query + frag;
+          }
+          if (scrubbed !== target) {
+            el.setAttribute('Target', scrubbed);
+            relChanged = true;
+          }
+        }
+      }
+    }
+    if (relChanged) {
+      zip.file(relName, serializer.serializeToString(relDoc));
+    }
+  }
+
+  const blob = await zip.generateAsync({
+    type: 'blob',
+    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  });
+  return { blob, plan, redactedText };
+}
+
+function dataUrlToUint8Array(dataUrl) {
+  const base64 = dataUrl.split(',')[1] || '';
+  const bin = atob(base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+function scanPageNotice(pages) {
+  return `第 ${pages.join('、')} 页没有文字层（扫描图片），未脱敏。`;
+}
+
+async function readPdfPages(pdf) {
+  const ops = pdfjsLib.OPS;
+  const imageOps = new Set([
+    ops.paintImageXObject, ops.paintImageXObjectRepeat,
+    ops.paintInlineImageXObject, ops.paintInlineImageXObjectGroup,
+    ops.paintImageMaskXObject, ops.paintImageMaskXObjectGroup, ops.paintImageMaskXObjectRepeat,
+  ]);
+  const pageEntries = [];
+  const scanPages = [];
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const textContent = await page.getTextContent();
+    const items = textContent.items || [];
+    const text = items.map(it => it.str || '').join('');
+    pageEntries.push({ page, items, text });
+    if (!text.trim()) {
+      const { fnArray } = await page.getOperatorList();
+      if (fnArray.some(op => imageOps.has(op))) scanPages.push(i);
+    }
+  }
+  return { pageEntries, scanPages };
+}
+
+// PDF 纯浏览器物理级脱敏：Canvas 2x 栅格化涂抹重打包（彻底销毁原底层文字流与隐藏元数据）
+async function redactPdf(arrayBuffer, options) {
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer.slice(0)) }).promise;
+  const { pageEntries, scanPages } = await readPdfPages(pdf);
+  if (scanPages.length) throw new Error(scanPageNotice(scanPages));
+
+  const fullText = pageEntries.map(({ text }) => text).join('\n');
+  const plan = buildRedactionPlan(fullText, options);
+  const redactedText = applyPlanToText(fullText, plan);
+
+  // 创建全新空白 PDF，绝不加载原 PDF 内容流，保证底层原文字 0% 残留
+  const pdfDoc = await PDFLib.PDFDocument.create();
+  const renderScale = 2.0;
+
+  for (const { page, items } of pageEntries) {
+    const baseVp = page.getViewport({ scale: 1.0 });
+    const vp = page.getViewport({ scale: renderScale });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(vp.width);
+    canvas.height = Math.ceil(vp.height);
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+    // 建立页面级字符索引（兼容同一行拆分或跨行折行的当事人名称）
+    let joined = '';
+    const charRefs = [];
+    for (let itemIdx = 0; itemIdx < items.length; itemIdx++) {
+      const it = items[itemIdx];
+      const str = it.str || '';
+      if (!str) continue;
+      const tx = pdfjsLib.Util.transform(vp.transform, it.transform);
+      const fontPx = Math.max(10, Math.hypot(tx[2], tx[3]) || Math.abs(tx[0]) || 12 * renderScale);
+      const itemW = Math.max(fontPx * 0.5, (it.width || 0) * renderScale);
+      const totalWeight = Math.max(1, Array.from(str).reduce((acc, ch) => acc + (ch.charCodeAt(0) > 127 ? 2 : 1), 0));
+      let accWeight = 0;
+      for (const ch of str) {
+        const w = ch.charCodeAt(0) > 127 ? 2 : 1;
+        if (!/\s/.test(ch)) {
+          const x0 = tx[4] + itemW * (accWeight / totalWeight);
+          const cw = itemW * (w / totalWeight);
+          const yBottom = tx[5];
+          charRefs.push({
+            x0,
+            x1: x0 + cw,
+            yTop: yBottom - fontPx * 0.92,
+            yBottom: yBottom + fontPx * 0.24,
+            fontPx,
+            lineKey: Math.round(yBottom / (fontPx * 0.6))
+          });
+          joined += ch;
+        }
+        accWeight += w;
+      }
+    }
+
+    const compactPlan = plan
+      .map(e => ({ ...e, compact: (e.original || '').replace(/\s+/g, '') }))
+      .filter(e => e.compact.length > 0);
+    const spans = [];
+    for (const ent of compactPlan) {
+      let pos = joined.indexOf(ent.compact);
+      while (pos !== -1) {
+        const end = pos + ent.compact.length;
+        if (!spans.some(s => !(end <= s.start || pos >= s.end))) {
+          spans.push({ start: pos, end, replacement: ent.replacement });
+        }
+        pos = joined.indexOf(ent.compact, pos + 1);
+      }
+    }
+
+    for (const sp of spans) {
+      const slice = charRefs.slice(sp.start, sp.end);
+      if (!slice.length) continue;
+      // 按行分组绘制遮挡块，首行写入替身文字
+      const byLine = new Map();
+      for (const ref of slice) {
+        if (!byLine.has(ref.lineKey)) byLine.set(ref.lineKey, []);
+        byLine.get(ref.lineKey).push(ref);
+      }
+      let isFirstLine = true;
+      for (const lineChars of byLine.values()) {
+        const x0 = Math.min(...lineChars.map(c => c.x0)) - 3;
+        const x1 = Math.max(...lineChars.map(c => c.x1)) + 3;
+        const y0 = Math.min(...lineChars.map(c => c.yTop)) - 2;
+        const y1 = Math.max(...lineChars.map(c => c.yBottom)) + 2;
+        const boxW = Math.max(8, x1 - x0);
+        const boxH = Math.max(12, y1 - y0);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x0, y0, boxW, boxH);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x0, y0, boxW, boxH);
+
+        if (isFirstLine && sp.replacement) {
+          const targetFont = Math.min(Math.max(11, boxH * 0.72), (boxW - 4) / Math.max(1, sp.replacement.length * 0.65));
+          ctx.fillStyle = '#0f172a';
+          ctx.font = `600 ${Math.round(targetFont)}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+          ctx.textBaseline = 'middle';
+          ctx.fillText(sp.replacement, x0 + 2, y0 + boxH / 2, Math.max(boxW - 4, 24));
+        }
+        isFirstLine = false;
+      }
+    }
+
+    const jpgBytes = dataUrlToUint8Array(canvas.toDataURL('image/jpeg', 0.90));
+    const jpgImg = await pdfDoc.embedJpg(jpgBytes);
+    const outPage = pdfDoc.addPage([baseVp.width, baseVp.height]);
+    outPage.drawImage(jpgImg, { x: 0, y: 0, width: baseVp.width, height: baseVp.height });
+  }
+
+  pdfDoc.setTitle('');
+  pdfDoc.setAuthor('');
+  pdfDoc.setProducer('');
+  pdfDoc.setCreator('');
+
+  const pdfBytes = await pdfDoc.save();
+  const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+  return { blob, plan, redactedText };
+}
+
+function downloadCurrentRedactedMd() {
+  if (!currentRedactedMdText) return;
+  const blob = new Blob([currentRedactedMdText], { type: 'text/markdown;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (currentFile ? currentFile.name.replace(/\.[^.]+$/, '') : 'document') + '.redacted.md';
+  a.click();
+}
+
+function renderResult(outFileName, plan) {
+  const panel = document.getElementById('fileResultPanel');
+  panel.classList.remove('hidden');
+
+  document.getElementById('resultSummaryText').textContent = `已成功脱敏生成: ${outFileName}`;
+  document.getElementById('replacementsCount').textContent = plan.length;
+
+  const tbody = document.querySelector('#replacementsTable tbody');
+  tbody.innerHTML = '';
+  plan.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><code>${escapeHtml(r.original)}</code></td>
+      <td><strong>${escapeHtml(r.replacement)}</strong></td>
+      <td><span class="badge badge-txt">${escapeHtml(r.category || '')}</span></td>
+      <td style="color:var(--text-muted);">${escapeHtml(r.role || '')}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  panel.scrollIntoView({ behavior: 'smooth' });
+}
+
+function generateAuditMarkdown(inName, outName, mode, plan) {
+  return `# 脱敏审计报告 (Audit Report)\n\n` +
+    `- **原始文书**: ${inName}\n` +
+    `- **脱敏文书**: ${outName}\n` +
+    `- **脱敏模式**: ${mode}\n` +
+    `- **架构设计**: lawyer朱思浩\n` +
+    `- **处理时间**: ${new Date().toLocaleString()}\n` +
+    `- **脱敏项数**: ${plan.length} 处\n\n` +
+    `## 替换对照清单\n\n` +
+    `| 原文 | 替换替身 | 敏感类别 | 角色 |\n` +
+    `|---|---|---|---|\n` +
+    plan.map(p => `| ${p.original} | ${p.replacement} | ${p.category} | ${p.role || ''} |`).join('\n') +
+    `\n\n> 提示：本脱敏过程 100% 在本地浏览器内存中完成，无任何网络传输。\n`;
+}
+
+function downloadCurrentAudit() {
+  if (!currentAuditMd) return;
+  const blob = new Blob([currentAuditMd], { type: 'text/markdown;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (currentFile ? currentFile.name.replace(/\.[^.]+$/, '') : 'document') + '.audit.md';
+  a.click();
+}
+
+function downloadCurrentLedger() {
+  if (!currentLedgerJson) return;
+  const blob = new Blob([JSON.stringify(currentLedgerJson, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (currentFile ? currentFile.name.replace(/\.[^.]+$/, '') : 'document') + '.ledger.json';
+  a.click();
+}
+
+// TAB 2: TEXT REDACTION
+let currentTextLedger = null;
+
+function startTextRedact() {
+  const text = document.getElementById('textSourceInput').value.trim();
+  if (!text) {
+    alert('请先输入需要脱敏的文本内容');
+    return;
+  }
+  const mode = document.getElementById('textModeSelect').value;
+  const autoConfident = document.getElementById('textAutoConfident').checked;
+
+  const plan = buildRedactionPlan(text, { mode, autoConfident });
+  const outText = applyPlanToText(text, plan);
+
+  document.getElementById('textOutput').value = outText;
+  currentTextLedger = { mode, entities: plan };
+  document.getElementById('textResultBar').classList.remove('hidden');
+  document.getElementById('textHitsCount').textContent = `成功识别并替换 ${plan.length} 处敏感实体`;
+
+  // 自动同步到还原标签页
+  document.getElementById('restoreLedgerInput').value = JSON.stringify(currentTextLedger, null, 2);
+}
+
+function copyRedactedText() {
+  const out = document.getElementById('textOutput').value;
+  if (!out) return;
+  navigator.clipboard.writeText(out).then(() => alert('已复制脱敏文本到剪贴板！'));
+}
+
+function exportTextLedger() {
+  if (!currentTextLedger) {
+    alert('当前没有可导出的账本');
+    return;
+  }
+  const blob = new Blob([JSON.stringify(currentTextLedger, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'text_redaction.ledger.json';
+  a.click();
+}
+
+// TAB 3: RESTORE
+function startRestore() {
+  const text = document.getElementById('restoreSourceInput').value.trim();
+  const ledgerStr = document.getElementById('restoreLedgerInput').value.trim();
+  if (!text) {
+    alert('请粘贴大模型的答复文本');
+    return;
+  }
+  if (!ledgerStr) {
+    alert('请提供对应的 Ledger 账本 JSON');
+    return;
+  }
+
+  let ledger;
+  try {
+    ledger = JSON.parse(ledgerStr);
+  } catch(e) {
+    alert('账本 JSON 解析失败: ' + e);
+    return;
+  }
+
+  const originalsByToken = new Map();
+  for (const row of ledger.entities || []) {
+    const original = String(row.original || '');
+    const replacement = String(row.replacement || '');
+    if (!original || !replacement || original === replacement) continue;
+    if (!originalsByToken.has(replacement)) originalsByToken.set(replacement, new Set());
+    originalsByToken.get(replacement).add(original);
+  }
+
+  const reversePlan = Array.from(originalsByToken, ([token, originals]) => ({
+    original: token,
+    replacement: originals.size === 1 ? originals.values().next().value : token,
+  })).sort((a, b) => b.original.length - a.original.length);
+
+  const ambiguous = new Set();
+  let out = '';
+  let last = 0;
+  for (const { start, end, original, replacement } of findMappingSpans(text, reversePlan)) {
+    if (original === replacement) ambiguous.add(original);
+    out += text.slice(last, start) + replacement;
+    last = end;
+  }
+  document.getElementById('restoreOutput').value = out + text.slice(last);
+
+  const warnings = document.getElementById('restoreWarnings');
+  warnings.textContent = ambiguous.size
+    ? `${[...ambiguous].join('、')} 对应多个原文，未还原，请核对账本后手动填写。`
+    : '';
+  warnings.classList.toggle('hidden', ambiguous.size === 0);
+}
+
+function copyRestoredText() {
+  const out = document.getElementById('restoreOutput').value;
+  if (!out) return;
+  navigator.clipboard.writeText(out).then(() => alert('已复制还原文本到剪贴板！'));
+}
+
+function escapeXml(unsafe) {
+  if (!unsafe) return '';
+  return unsafe.replace(/[<>&'"]/g, c => {
+    switch (c) {
+      case '<': return '&lt;';
+      case '>': return '&gt;';
+      case '&': return '&amp;';
+      case '\'': return '&apos;';
+      case '"': return '&quot;';
+    }
+  });
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+// 初始化加载模型配置状态
+window.addEventListener('DOMContentLoaded', () => {
+  updateModelBadgeUI();
+});
+</script>
+
+</body>
+</html>
