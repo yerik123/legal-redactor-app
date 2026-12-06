@@ -58,6 +58,8 @@ $PyExe = Join-Path $PyDir "python.exe"
 $ReqPackages = @(
     "pymupdf>=1.24",
     "python-docx>=1.1",
+    "lxml>=5,<7",
+    "pyyaml>=6.0",
     "pdf2docx>=0.5.8",
     "rapidocr-onnxruntime>=1.3",
     "onnxruntime>=1.17",
@@ -66,8 +68,14 @@ $ReqPackages = @(
 )
 & $PyExe -m pip install @ReqPackages --no-warn-script-location
 if ($LASTEXITCODE -ne 0) { throw "pip install dependencies failed" }
-& $PyExe -m pip install --no-deps (Join-Path $Root "legal-redactor") --no-warn-script-location
-if ($LASTEXITCODE -ne 0) { throw "pip install legal-redactor failed" }
+
+$SitePkgs = Join-Path $PyDir "Lib\site-packages"
+$PkgDest = Join-Path $SitePkgs "legal_redactor"
+if (Test-Path $PkgDest) { Remove-Item -Recurse -Force $PkgDest }
+Copy-Item -Recurse -Force (Join-Path $Root "legal-redactor\src\legal_redactor") $PkgDest
+
+& $PyExe -c "import legal_redactor.web, pdf2docx, rapidocr_onnxruntime, cv2, pymupdf, docx; print('WIN BUNDLE IMPORTS OK')"
+if ($LASTEXITCODE -ne 0) { throw "Windows bundle import check failed" }
 
 Write-Host "== 4) 下载并内置 Ollama Windows 运行时 ==" -ForegroundColor Cyan
 $OllamaZip = Join-Path $CacheDir "ollama-windows-amd64.zip"
